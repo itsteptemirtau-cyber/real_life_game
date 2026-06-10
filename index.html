@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Реальная Жизнь — Симулятор</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: #0d1117; color: #e6edf3;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh; display: flex; justify-content: center;
+            align-items: flex-start; padding: 16px;
+        }
+        #app {
+            width: 100%; max-width: 720px;
+            background: linear-gradient(145deg, #161b22 0%, #1c2128 100%);
+            border-radius: 16px; border: 1px solid #30363d;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5); overflow: hidden;
+            position: relative;
+        }
+        .screen { display: none; padding: 24px; }
+        .screen.active { display: block; }
+        #passport-screen { text-align: center; }
+        
+        /* Logo Styles */
+        .game-logo {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-align: center;
+            background: linear-gradient(90deg, #58a6ff, #a371f7);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            filter: drop-shadow(0 0 10px rgba(88, 166, 255, 0.3));
+        }
+
+        #passport-screen h1 { font-size: 1.6rem; margin-bottom: 8px; }
+        .story-box {
+            background: #21262d; border-left: 4px solid #f85149;
+            padding: 16px; margin: 20px 0; text-align: left;
+            border-radius: 0 8px 8px 0; line-height: 1.6; font-size: 0.95rem;
+        }
+        .passport-form {
+            background: #0d419d22; border: 2px solid #1f6feb;
+            border-radius: 12px; padding: 20px; margin: 16px 0;
+        }
+        .passport-form label { display: block; text-align: left; margin: 10px 0 4px; font-size: 0.85rem; color: #8b949e; }
+        .passport-form input, .passport-form select {
+            width: 100%; padding: 10px 12px; border: 1px solid #30363d;
+            border-radius: 8px; background: #0d1117; color: #e6edf3; font-size: 1rem;
+        }
+        .passport-preview {
+            width: 280px; height: 180px; margin: 16px auto;
+            background: linear-gradient(135deg, #1a3a5c, #0d2137);
+            border: 2px solid #d4a853; border-radius: 8px; padding: 16px;
+            text-align: left; font-size: 0.8rem; position: relative;
+        }
+        .passport-preview::before { content: 'РФ'; position: absolute; top: 8px; right: 12px; font-size: 1.2rem; font-weight: bold; color: #d4a853; }
+        .passport-photo {
+            width: 60px; height: 75px; background: #2d4a6e; border: 1px solid #d4a853;
+            float: left; margin-right: 12px; display: flex; align-items: center; justify-content: center; font-size: 2rem;
+        }
+        .header {
+            background: #21262d; padding: 12px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #30363d;
+        }
+        .header h2 { font-size: 1.1rem; }
+        .day-badge { background: #238636; padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
+        .day-badge.warn { background: #9e6a03; }
+        .day-badge.danger { background: #da3633; }
+        .stats-bar {
+            display: grid; grid-template-columns: repeat(4, 1fr);
+            gap: 8px; padding: 12px 16px; background: #161b22;
+        }
+        .stat { background: #21262d; border-radius: 8px; padding: 8px; text-align: center; font-size: 0.75rem; }
+        .stat-val { font-size: 1rem; font-weight: bold; display: block; margin-top: 2px; }
+        .stat-bar { height: 4px; background: #30363d; border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .stat-bar-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+        .fill-energy { background: #d29922; }
+        .fill-hunger { background: #f85149; }
+        .fill-health { background: #58a6ff; }
+        #game-canvas { display: block; width: 100%; height: 200px; background: #0d1117; border-bottom: 1px solid #30363d; }
+        .main-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 12px 16px; }
+        .nav-btn {
+            padding: 14px 8px; border: none; border-radius: 10px; cursor: pointer;
+            font-weight: 600; font-size: 0.85rem; color: #fff;
+            transition: transform 0.15s, filter 0.15s;
+        }
+        .nav-btn:hover { transform: translateY(-2px); filter: brightness(1.15); }
+        .btn-gps { background: linear-gradient(135deg, #1f6feb, #388bfd); }
+        .btn-work { background: linear-gradient(135deg, #8957e5, #a371f7); }
+        .btn-property { background: linear-gradient(135deg, #bf8700, #d29922); }
+        .btn-home { background: linear-gradient(135deg, #238636, #3fb950); }
+        .btn-business { background: linear-gradient(135deg, #f85149, #fa7a70); }
+        .panel { padding: 0 16px 16px; min-height: 240px; }
+        .panel-title {
+            font-size: 1rem; margin-bottom: 12px; padding-bottom: 8px;
+            border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 8px;
+        }
+        .panel-content { display: none; }
+        .panel-content.active { display: block; }
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .action-btn {
+            padding: 12px; border: 1px solid #30363d; border-radius: 8px;
+            background: #21262d; color: #e6edf3; cursor: pointer;
+            text-align: left; font-size: 0.85rem; transition: background 0.15s;
+        }
+        .action-btn:hover { background: #30363d; }
+        .action-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .action-btn .sub { font-size: 0.75rem; color: #8b949e; margin-top: 4px; display: block; }
+        .action-btn.primary { background: #238636; border-color: #3fb950; }
+        .action-btn.primary:hover { background: #2ea043; }
+        .action-btn.danger { background: #da363322; border-color: #f85149; color: #f85149; }
+        .action-btn.warn { background: #9e6a0322; border-color: #d29922; }
+        .log {
+            margin: 0 16px 16px; height: 100px; overflow-y: auto;
+            background: #0d1117; border: 1px solid #30363d; border-radius: 8px;
+            padding: 10px; font-size: 0.8rem; font-family: Consolas, monospace; color: #7ee787;
+        }
+        .log-entry { margin-bottom: 4px; }
+        .log-entry.warn { color: #d29922; }
+        .log-entry.bad { color: #f85149; }
+        .log-entry.good { color: #3fb950; }
+        .start-btn {
+            width: 100%; padding: 14px; margin-top: 16px; border: none; border-radius: 10px;
+            background: linear-gradient(135deg, #238636, #2ea043); color: #fff;
+            font-size: 1rem; font-weight: bold; cursor: pointer;
+        }
+        .item-card {
+            background: #21262d; border: 1px solid #30363d; border-radius: 8px;
+            padding: 12px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .item-card.owned { border-color: #3fb950; opacity: 0.85; }
+        .item-card.illegal { border-color: #f85149; }
+        .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; background: #30363d; }
+        .badge.owned { background: #238636; }
+        .badge.warn { background: #9e6a03; }
+        .courier-map {
+            width: 100%; height: 100px; background: #0d1117; border-radius: 8px;
+            margin-bottom: 10px; position: relative; overflow: hidden; border: 1px solid #30363d;
+        }
+        .courier-dot { position: absolute; width: 12px; height: 12px; border-radius: 50%; transition: all 0.5s linear; }
+        .courier-player { background: #58a6ff; box-shadow: 0 0 8px #58a6ff; z-index: 2; }
+        .courier-dest { background: #f85149; }
+
+        /* Modals */
+        .overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 200; justify-content: center; align-items: center; padding: 16px;
+        }
+        .overlay.active { display: flex; }
+        .modal {
+            background: #21262d; border: 2px solid #30363d; border-radius: 16px;
+            padding: 24px; max-width: 400px; width: 100%; text-align: center;
+        }
+        .modal h3 { margin-bottom: 12px; }
+        .modal p { color: #8b949e; font-size: 0.9rem; margin-bottom: 16px; line-height: 1.5; }
+        .modal-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+        /* Robbery mini-game */
+        .mg-bar-wrap {
+            width: 100%; height: 30px; background: #0d1117; border-radius: 15px;
+            border: 2px solid #30363d; position: relative; margin: 16px 0; overflow: hidden;
+        }
+        .mg-zone {
+            position: absolute; height: 100%; background: #23863655;
+            border-left: 2px solid #3fb950; border-right: 2px solid #3fb950;
+        }
+        .mg-cursor {
+            position: absolute; width: 6px; height: 100%; background: #f85149;
+            box-shadow: 0 0 10px #f85149; top: 0;
+        }
+        .mg-laser {
+            position: absolute; height: 100%; background: rgba(248, 81, 73, 0.4);
+            border-left: 2px solid #f85149; border-right: 2px solid #f85149;
+            box-shadow: 0 0 15px rgba(248, 81, 73, 0.5);
+        }
+        .rob-stages { display: flex; justify-content: center; gap: 8px; margin-bottom: 10px; }
+        .stage-dot { width: 10px; height: 10px; border-radius: 50%; background: #30363d; border: 1px solid #484f58; }
+        .stage-dot.active { background: #58a6ff; box-shadow: 0 0 8px #58a6ff; }
+        .stage-dot.done { background: #238636; }
+
+        /* Safe Dial Style */
+        .safe-dial-wrap {
+            width: 150px; height: 150px; border: 8px solid #30363d; border-radius: 50%;
+            margin: 20px auto; position: relative; background: #0d1117;
+        }
+        .safe-zone {
+            position: absolute; inset: -8px; border: 8px solid #238636;
+            border-radius: 50%; clip-path: polygon(50% 50%, 50% 0%, 80% 0%, 100% 20%, 100% 50%);
+        }
+        .safe-needle {
+            position: absolute; width: 4px; height: 50%; background: #f85149;
+            left: calc(50% - 2px); top: 0; transform-origin: bottom;
+        }
+        /* Hacking Grid */
+        .hacking-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0;
+        }
+        .hack-num { padding: 15px; background: #161b22; border: 1px solid #30363d; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .mg-fails { color: #f85149; font-size: 0.9rem; margin: 8px 0; }
+
+        /* Driving test */
+        .test-q { text-align: left; margin: 12px 0; }
+        .test-opt {
+            display: block; width: 100%; text-align: left; margin: 6px 0;
+            padding: 10px; border-radius: 8px; border: 1px solid #30363d;
+            background: #161b22; color: #e6edf3; cursor: pointer;
+        }
+        .test-opt:hover { background: #30363d; }
+
+        /* Special Work Mini-games Styles */
+        .organ-slot { border: 2px dashed #30363d; padding: 10px; margin: 5px; border-radius: 8px; cursor: pointer; }
+        .organ-slot.active { border-color: #58a6ff; background: #0d419d22; }
+        .chase-area { width: 100%; height: 200px; background: #0d1117; position: relative; overflow: hidden; border-radius: 8px; border: 1px solid #30363d; }
+        .criminal-target { position: absolute; width: 40px; height: 40px; font-size: 30px; cursor: pointer; transition: all 0.4s ease; }
+
+        /* Prison screen */
+        #prison-banner {
+            display: none; background: #da3633; color: #fff;
+            text-align: center; padding: 10px; font-weight: bold; font-size: 0.9rem;
+        }
+        #prison-banner.active { display: block; }
+        .section-label {
+            font-size: 0.8rem; color: #8b949e; margin: 12px 0 6px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .rent-alert {
+            background: #9e6a0322; border: 1px solid #d29922;
+            border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.85rem;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <!-- Continue Screen -->
+    <div id="continue-screen" class="screen">
+        <div class="game-logo">РЕАЛЬНАЯ ЖИЗНЬ</div>
+        <p style="text-align:center; color:#8b949e; margin-bottom: 30px;">Симулятор взрослой жизни</p>
+        <div class="story-box" style="border-left-color: #58a6ff;">
+            Найдено сохранение: <strong id="save-info">Игрок, День 1</strong>.<br>
+            Желаете продолжить путь или начать новую жизнь?
+        </div>
+        <button class="start-btn" onclick="continueGame()">Продолжить игру →</button>
+        <button class="action-btn danger" style="width:100%; margin-top:12px; text-align:center;" onclick="confirmNewGame()">Начать заново</button>
+    </div>
+
+    <div id="passport-screen" class="screen active">
+        <div class="game-logo">РЕАЛЬНАЯ ЖИЗНЬ</div>
+        <p style="color:#8b949e;font-size:0.9rem">Симулятор взрослой жизни</p>
+        <div class="story-box">
+            <strong>Глава 1: Новый старт</strong><br><br>
+            Вас выгнали из дома. Родители сказали: «В 18 лет — сам по себе».<br>
+            В военкомате отказали: «Не годен по здоровью».<br>
+            В кармане — <strong>2000 ₽</strong> и мечта выжить в этом городе.<br><br>
+            Сначала нужно оформить паспорт...
+        </div>
+        <div class="passport-form">
+            <label>Фамилия и имя</label>
+            <input type="text" id="p-name" placeholder="Иванов Иван" maxlength="30">
+            <label>Возраст</label>
+            <input type="number" id="p-age" value="18" min="18" max="65">
+            <label>Город</label>
+            <select id="p-city">
+                <option>Москва</option><option>Санкт-Петербург</option>
+                <option>Казань</option><option>Новосибирск</option><option>Екатеринбург</option>
+            </select>
+        </div>
+        <div class="passport-preview">
+            <div class="passport-photo">👤</div>
+            <div id="preview-name">ИВАНОВ ИВАН</div>
+            <div style="margin-top:8px;color:#8b949e">Возраст: <span id="preview-age">18</span></div>
+            <div style="color:#8b949e">Город: <span id="preview-city">Москва</span></div>
+            <div style="margin-top:8px;font-size:0.7rem;color:#d4a853">ПАСПОРТ ГРАЖДАНИНА РФ</div>
+        </div>
+        <button class="start-btn" onclick="startGame()">Получить паспорт и начать жизнь →</button>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div id="prison-banner">🔒 ВЫ В ТЮРЬМЕ</div>
+        <div class="header">
+            <h2>👤 <span id="player-name">Игрок</span></h2>
+            <span class="day-badge" id="day-badge">День <span id="day-num">1</span> · <span id="time-of-day">Утро</span></span>
+        </div>
+        <div class="stats-bar">
+            <div class="stat">💰 Деньги<span class="stat-val" id="s-money">2000 ₽</span></div>
+            <div class="stat">⚡ Энергия<span class="stat-val" id="s-energy">100%</span>
+                <div class="stat-bar"><div class="stat-bar-fill fill-energy" id="bar-energy" style="width:100%"></div></div></div>
+            <div class="stat">🍔 Голод<span class="stat-val" id="s-hunger">0%</span>
+                <div class="stat-bar"><div class="stat-bar-fill fill-hunger" id="bar-hunger" style="width:0%"></div></div></div>
+            <div class="stat">❤️ Здоровье<span class="stat-val" id="s-health">100%</span>
+                <div class="stat-bar"><div class="stat-bar-fill fill-health" id="bar-health" style="width:100%"></div></div></div>
+        </div>
+        <canvas id="game-canvas" width="688" height="200"></canvas>
+        <div class="main-nav">
+            <button class="nav-btn btn-gps" onclick="openPanel('gps')">📍 GPS</button>
+            <button class="nav-btn btn-work" onclick="openPanel('work')">💼 Работа</button>
+            <button class="nav-btn btn-business" onclick="openPanel('business')">📈 Бизнес</button>
+            <button class="nav-btn btn-property" onclick="openPanel('property')">📦 Имущество</button>
+            <button class="nav-btn btn-home" onclick="openPanel('home')">🏠 Дом</button>
+        </div>
+        <div class="panel">
+            <div class="panel-title" id="panel-title">📍 Карта города</div>
+            <div id="panel-gps" class="panel-content active">
+                <div id="rent-alert-box"></div>
+                <div class="action-grid">
+                    <button class="action-btn" onclick="visitPlace('shop')">🏪 Ларёк<span class="sub">Еда +30⚡ · 80₽</span></button>
+                    <button class="action-btn" onclick="visitPlace('cafe')">☕ Кафе<span class="sub">Еда +50⚡ · 200₽</span></button>
+                    <button class="action-btn" onclick="visitPlace('hospital')">🏥 Больница<span class="sub">Лечение · 350₽</span></button>
+                    <button class="action-btn" onclick="visitPlace('park')">🌳 Парк<span class="sub">Отдых +15⚡ · бесплатно</span></button>
+                    <button class="action-btn" onclick="visitPlace('bank')">🏦 Банк<span class="sub">Вклад · оплата жилья</span></button>
+                    <button class="action-btn" onclick="visitPlace('police')">🚔 Полиция<span class="sub">Штрафы · закон</span></button>
+                    <button class="action-btn" onclick="visitPlace('university')">🎓 Университет<span class="sub">Образование · 1500₽/занятие</span></button>
+                    <button class="action-btn" onclick="visitPlace('drivingschool')">🚗 Автошкола<span class="sub">Права · тест 3000₽</span></button>
+                    <button class="action-btn" onclick="visitPlace('carshop')">🏎️ Автосалон<span class="sub">Цены меняются каждые 2 недели</span></button>
+                    <button class="action-btn" onclick="visitPlace('govoffice')">🏛️ Госучреждение<span class="sub">Госработы · документы</span></button>
+                    <button class="action-btn" onclick="visitPlace('jobcenter')">🏢 Центр занятости<span class="sub">Частные работы</span></button>
+                    <button class="action-btn danger" onclick="visitPlace('blackmarket')">🕶️ Чёрный рынок<span class="sub">Отмычка · 1000₽</span></button>
+                </div>
+            </div>
+            <div id="panel-work" class="panel-content"><div id="jobs-list"></div></div>
+            <div id="panel-business" class="panel-content"><div id="business-list"></div></div>
+            <div id="panel-property" class="panel-content"><div id="property-list"></div></div>
+            <div id="panel-home" class="panel-content"><div id="home-info"></div></div>
+        </div>
+        <div class="log" id="game-log"></div>
+    </div>
+</div>
+
+<!-- Robbery mini-game -->
+<div class="overlay" id="robbery-overlay">
+    <div class="modal">
+        <h3 id="rob-title">🕵️ Ограбление</h3>
+        <div class="rob-stages" id="rob-stages-ui" style="display:none"></div>
+        <div id="rob-contract-select" style="margin-bottom:10px"></div>
+        <div id="rob-game-area" style="display:none">
+            <p id="rob-target-info" style="font-size:0.8rem; color:#8b949e; margin-bottom:10px;"></p>
+            <!-- Game Type 1: Bar -->
+            <div id="mg-type-bar" style="display:none">
+                <div class="mg-bar-wrap">
+                    <div class="mg-zone" id="mg-zone" style="left:40%;width:20%"></div>
+                    <div class="mg-cursor" id="mg-cursor" style="left:0%"></div>
+                </div>
+                <button class="action-btn primary" style="width:100%" onclick="robberyClick()">🔓 Взломать замок!</button>
+            </div>
+
+            <!-- Game Type 2: Safe -->
+            <div id="mg-type-safe" style="display:none">
+                <div class="safe-dial-wrap"><div class="safe-zone" id="safe-zone"></div><div class="safe-needle" id="safe-needle"></div></div>
+                <button class="action-btn primary" style="width:100%" onclick="safeClick()">🛑 Стоп стрелка!</button>
+            </div>
+
+            <!-- Game Type 4: Lasers (Avoidance) -->
+            <div id="mg-type-laser" style="display:none">
+                <div class="mg-bar-wrap">
+                    <div class="mg-zone" id="laser-safe-zone" style="left:40%;width:20%;background:#23863644"></div>
+                    <div id="lasers-container"></div>
+                    <div class="mg-cursor" id="laser-cursor" style="left:0%"></div>
+                </div>
+                <button class="action-btn primary" style="width:100%" onclick="laserClick()">⚡ Проскочить!</button>
+            </div>
+
+            <!-- Game Type 3: Hacking -->
+            <div id="mg-type-hack" style="display:none">
+                <p>Нажми цифры по порядку: <strong id="hack-target-seq" style="color:#58a6ff"></strong></p>
+                <div class="hacking-grid" id="hacking-grid"></div>
+            </div>
+
+            <div class="mg-fails">Провалы: <span id="mg-fail-count">0</span> / 3 → тюрьма</div>
+        </div>
+        <button class="action-btn" style="width:100%;margin-top:8px" onclick="closeRobbery()">Сбежать</button>
+    </div>
+</div>
+
+<!-- Driving test -->
+<div class="overlay" id="driving-overlay">
+    <div class="modal" id="driving-modal">
+        <h3>🚗 Экзамен в автошколе</h3>
+        <p id="driving-q-text"></p>
+        <div id="driving-options"></div>
+        <p style="margin-top:12px;font-size:0.8rem">Вопрос <span id="driving-q-num">1</span>/5 · Верно: <span id="driving-score">0</span></p>
+    </div>
+</div>
+
+<!-- Bank modal -->
+<div class="overlay" id="bank-overlay">
+    <div class="modal">
+        <h3>🏦 Банк</h3>
+        <p>Деньги: <strong id="bank-money">0</strong>₽ · Вклад: <strong id="bank-deposit">0</strong>₽</p>
+        <div class="modal-btns" style="flex-direction:column">
+            <button class="action-btn primary" onclick="bankAction('deposit')">Положить на вклад (5%/день)</button>
+            <button class="action-btn" onclick="bankAction('withdraw')">Снять вклад</button>
+            <button class="action-btn warn" id="bank-rent-btn" onclick="bankAction('rent')">Оплатить жильё</button>
+            <button class="action-btn" onclick="closeBank()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Police modal -->
+<div class="overlay" id="police-overlay">
+    <div class="modal">
+        <h3>🚔 Полиция</h3>
+        <p id="police-text"></p>
+        <div class="modal-btns" id="police-btns"></div>
+    </div>
+</div>
+
+<!-- Car shop modal -->
+<div class="overlay" id="carshop-overlay">
+    <div class="modal" style="max-width:480px">
+        <h3>🏎️ Автосалон</h3>
+        <p id="carshop-info" style="font-size:0.8rem"></p>
+        <div id="carshop-list"></div>
+        <button class="action-btn" style="width:100%;margin-top:12px" onclick="closeCarshop()">Закрыть</button>
+    </div>
+</div>
+
+<!-- Prison modal -->
+<div class="overlay" id="prison-overlay">
+    <div class="modal" style="border-color:#da3633">
+        <h3>🔒 Тюрьма</h3>
+        <p id="prison-text"></p>
+        <div class="modal-btns" id="prison-btns"></div>
+    </div>
+</div>
+
+<!-- Surgery Mini-game -->
+<div class="overlay" id="surgery-overlay">
+    <div class="modal">
+        <h3>👨‍⚕️ Операция</h3>
+        <p id="surgery-step">Распределите органы по боксам:</p>
+        <div id="surgery-organs" style="display:flex; justify-content:center; gap:10px; font-size:2rem; margin-bottom:15px;"></div>
+        <div id="surgery-slots" style="display:grid; grid-template-columns: 1fr 1fr; gap:5px;"></div>
+        <div id="stitch-game" style="display:none;">
+            <p>Нажимайте вовремя, чтобы зашить!</p>
+            <div class="mg-bar-wrap">
+                <div class="mg-zone" id="st-zone" style="left:45%;width:10%"></div>
+                <div class="mg-cursor" id="st-cursor"></div>
+            </div>
+            <button class="action-btn primary" style="width:100%" onclick="stitchClick()">Зашить!</button>
+        </div>
+    </div>
+</div>
+
+<!-- Police Fine Mini-game -->
+<div class="overlay" id="fine-overlay">
+    <div class="modal">
+        <h3>🚔 Протокол штрафа</h3>
+        <p id="fine-scenario"></p>
+        <div id="fine-options" class="modal-btns" style="flex-direction:column"></div>
+    </div>
+</div>
+
+<!-- Election Mini-game -->
+<div class="overlay" id="election-overlay">
+    <div class="modal">
+        <h3>🗳️ Предвыборные дебаты</h3>
+        <p id="election-q"></p>
+        <div id="election-options" class="modal-btns" style="flex-direction:column"></div>
+        <p style="margin-top:10px">Рейтинг: <span id="election-rating">0</span>% (нужно 70%)</p>
+    </div>
+</div>
+
+<!-- Chase Mini-game -->
+<div class="overlay" id="chase-overlay">
+    <div class="modal">
+        <h3>🏃 Погоня за преступником!</h3>
+        <p>Поймайте его 5 раз!</p>
+        <div class="chase-area" id="chase-area"></div>
+        <p id="chase-count">Поймано: 0/5</p>
+    </div>
+</div>
+
+<script>
+const RENT_PERIOD = 14;
+
+const ROBBERY_CONTRACTS = [
+    { id:'kiosk', name:'Ларёк', pay:700, energy:15, stages:['bar'], zoneWidth:25, speed:2.0, desc:'Простая касса' },
+    { id:'house', name:'Квартира', pay:2500, energy:30, stages:['bar'], zoneWidth:18, speed:2.8, desc:'Обычный замок' },
+    { id:'jewelry', name:'Ювелирный', pay:9500, energy:55, stages:['bar', 'safe'], zoneWidth:15, speed:3.8, desc:'Резка стекла + Сейф' },
+    { id:'bank', name:'Центральный Банк', pay:45000, energy:90, stages:['laser', 'hack'], speed:4.5, desc:'Лазеры + Сервер' }
+];
+
+const JOBS = {
+    courier: { name:'Курьер', icon:'🛵', pay:450, energy:25, hunger:10, desc:'Доставка заказов', type:'private', orders:true, unlockDay:1 },
+    cleaner: { name:'Уборщик', icon:'🧹', pay:300, energy:20, hunger:8, desc:'Уборка подъездов', type:'private', unlockDay:1 },
+    loader: { name:'Грузчик', icon:'📦', pay:600, energy:35, hunger:15, desc:'Склад', type:'private', unlockDay:3 },
+    security: { name:'Охранник', icon:'🛡️', pay:800, energy:15, hunger:5, desc:'Ночная смена', type:'private', unlockDay:4 },
+    taxi: { name:'Таксист', icon:'🚕', pay:1500, energy:15, hunger:8, desc:'Мало энергии, много денег', type:'private', unlockDay:2, requiresLicense:true, requiresCar:true },
+    thief: { name:'Вор', icon:'🥷', pay:2000, energy:10, hunger:5, desc:'Ограбление · мини-игра', type:'crime', unlockDay:2, requires:'lockpick', minigame:true },
+    programmer: { name:'Программист', icon:'💻', pay:3500, energy:40, hunger:10, desc:'Удалёнка', type:'private', unlockDay:7, requires:'laptop' },
+    clerk: { name:'Гос служащий', icon:'📋', pay:1800, energy:12, hunger:5, desc:'Бюрократия в мэрии', type:'gov', unlockDay:5, requiresDegree:true },
+    postman: { name:'Почтальон', icon:'📬', pay:1200, energy:18, hunger:8, desc:'Доставка почты', type:'gov', unlockDay:3, requiresLicense:true },
+    medic: { name:'Медсестра', icon:'💉', pay:2200, energy:20, hunger:6, desc:'Госпиталь', type:'gov', unlockDay:6, requiresDegree:true, category:'medical' },
+    doctor: { name:'Врач', icon:'🩺', pay:5500, energy:25, hunger:8, desc:'Приём пациентов', type:'gov', unlockDay:12, requiresDegree:true, requiresExp:{job:'medic', count:10}, category:'medical' },
+    surgeon: { name:'Хирург', icon:'🔪', pay:12000, energy:45, hunger:12, desc:'Сложные операции', type:'gov', unlockDay:20, requiresDegree:true, requiresExp:{job:'doctor', count:15}, category:'medical' },
+    teacher: { name:'Учитель', icon:'📚', pay:2000, energy:22, hunger:7, desc:'Госшкола', type:'gov', unlockDay:8, requiresDegree:true },
+    policeman: { name:'Полицейский', icon:'👮', pay:3000, energy:25, hunger:10, desc:'Патруль', type:'gov', unlockDay:10, requiresDegree:true, requiresLicense:true, category:'police' },
+    police_captain: { name:'Капитан полиции', icon:'🎖️', pay:8500, energy:20, hunger:5, desc:'Управление участком', type:'gov', unlockDay:25, requiresDegree:true, requiresLicense:true, requiresExp:{job:'policeman', count:20}, category:'police' },
+    mayor: { name:'Мэр', icon:'🏢', pay:25000, energy:30, hunger:10, desc:'Управление городом', type:'gov', unlockDay:40, requiresDegree:true, requiresExp:{job:'clerk', count:25}, category:'government' }
+};
+
+const BUSINESS_TYPES = {
+    stall: { name:'Ларёк', icon:'🏪', cost:50000, income:2500, desc:'Маленькая точка с едой' },
+    carwash: { name:'Автомойка', icon:'🧽', cost:150000, income:8000, desc:'Стабильный поток клиентов' },
+    restaurant: { name:'Ресторан', icon:'🍽️', cost:600000, income:35000, desc:'Элитное заведение' },
+    it_company: { name:'IT-Компания', cost:2500000, income:150000, icon:'🏢', desc:'Разработка нейросетей' }
+};
+
+const HOUSING = {
+    street: { name:'Улица', icon:'🌃', rent:0, sleepEnergy:40, sleepHealth:-5, desc:'Лавочка в парке' },
+    hostel: { name:'Общежитие', icon:'🏚️', rent:500, sleepEnergy:70, sleepHealth:0, desc:'Койка в общаге' },
+    room: { name:'Комната', icon:'🚪', rent:1000, sleepEnergy:85, sleepHealth:5, desc:'Съёмная комната' },
+    flat: { name:'Квартира', icon:'🏢', rent:3500, sleepEnergy:100, sleepHealth:10, desc:'Однушка' },
+    house: { name:'Дом', icon:'🏡', rent:5000, sleepEnergy:100, sleepHealth:15, desc:'Частный дом' }
+};
+
+const ITEMS = {
+    phone: { name:'Смартфон', icon:'📱', price:8000, desc:'Для заказов и связи' },
+    laptop: { name:'Ноутбук', icon:'💻', price:25000, desc:'Для программиста' },
+    bike: { name:'Велосипед', icon:'🚲', price:5000, desc:'Курьер: -10⚡' },
+    jacket: { name:'Куртка', icon:'🧥', price:3000, desc:'Меньше теряешь здоровье' },
+    fridge: { name:'Холодильник', icon:'🧊', price:12000, desc:'Еда дома дешевле' },
+    lockpick: { name:'Отмычка', icon:'🔓', price:1000, desc:'Для работы вора', illegal:true }
+};
+
+const CAR_MODELS = [
+    { id:'lada', name:'Lada Granta', icon:'🚗', basePrice:28000 },
+    { id:'renault', name:'Renault Logan', icon:'🚙', basePrice:45000 },
+    { id:'toyota', name:'Toyota Camry', icon:'🏎️', basePrice:95000 },
+    { id:'truck', name:'Газель', icon:'🚐', basePrice:65000 }
+];
+
+const DRIVING_QUESTIONS = [
+    { q:'Что делать на красный свет?', opts:['Ехать быстро','Стоять','Сигналить','Объехать'], ans:1 },
+    { q:'Скорость в городе (км/ч)?', opts:['120','90','60','30'], ans:2 },
+    { q:'Пешеход на переходе — вы?', opts:['Проезжаете','Уступаете','Сигналите','Обгоняете'], ans:1 },
+    { q:'Документы при вождении?', opts:['Не нужны','Только паспорт','Права и СТС','Военный билет'], ans:2 },
+    { q:'Алкоголь за рулём?', opts:['Можно немного','Запрещён','Только пиво','По выходным'], ans:1 }
+];
+
+const PLACES = {
+    shop:{x:60,y:130,color:'#d29922',label:'Ларёк'},
+    cafe:{x:150,y:90,color:'#a371f7',label:'Кафе'},
+    hospital:{x:280,y:100,color:'#f85149',label:'Больница'},
+    park:{x:220,y:155,color:'#3fb950',label:'Парк'},
+    bank:{x:380,y:75,color:'#d4a853',label:'Банк'},
+    police:{x:480,y:90,color:'#388bfd',label:'Полиция'},
+    university:{x:560,y:120,color:'#a371f7',label:'Универ'},
+    drivingschool:{x:620,y:155,color:'#58a6ff',label:'Автошкола'},
+    carshop:{x:500,y:165,color:'#bf8700',label:'Автосалон'},
+    govoffice:{x:400,y:160,color:'#8957e5',label:'Гос'},
+    jobcenter:{x:300,y:170,color:'#58a6ff',label:'Работа'},
+    home:{x:100,y:165,color:'#238636',label:'Дом'},
+    work:{x:650,y:90,color:'#8957e5',label:'Работа'}
+};
+
+const ORDER_NAMES = ['Пицца','Суши','Бургер','Продукты','Цветы','Лекарства','Книга','Кофе','Шаурма','Чехол'];
+
+let g = null, currentPanel = 'gps', playerPos = {x:344,y:100}, animFrame = null;
+let robberyAnim = null, robberyFails = 0, robberyCursor = 0, robberyDir = 1;
+let drivingTest = { q:0, score:0, active:false };
+let currentContract = null, robberyStage = 0;
+let safeAngle = 0, laserPos = [25, 50, 75], laserDirs = [1, -1, 1], laserSpeed = 1.2;
+let hackNext = 1, surgeryGame = {}, fineGame = {}, electionGame = {}, chaseGame = {};
+let stitchAnim = null;
+
+function defaultState() {
+    return {
+        name:'Игрок', age:18, city:'Москва', money:2000, energy:100, hunger:0, health:100,
+        day:1, timePhase:0, housing:'street', items:[], bankDeposit:0,
+        jobsUnlocked:['courier','cleaner'], totalEarned:0, ordersDone:0, started:false,
+        hasLicense:false, universityLessons:0, hasDegree:false,
+        car:null, carPrices:{}, carPriceDay:1,
+        businesses: [],
+        jobStats: {},
+        rentDueDay:RENT_PERIOD, rentPaid:true,
+        prisonCount:0, inPrison:false, prisonDaysLeft:0,
+        robberyFailStreak:0, fines:0, lawBroken:false, currentJob: null,
+        isMayor: false
+    };
+}
+
+function loadGame() {
+    const saved = localStorage.getItem('realLifeGame');
+    if (saved) { try { g = { ...defaultState(), ...JSON.parse(saved) }; } catch { g = defaultState(); } }
+    else g = defaultState();
+    if (!g.carPrices || !Object.keys(g.carPrices).length) generateCarPrices();
+}
+
+function saveGame() { localStorage.setItem('realLifeGame', JSON.stringify(g)); }
+
+function generateCarPrices() {
+    g.carPrices = {};
+    CAR_MODELS.forEach(c => {
+        const variance = 0.85 + Math.random() * 0.3;
+        g.carPrices[c.id] = Math.round(c.basePrice * variance);
+    });
+    g.carPriceDay = g.day;
+}
+
+function updateCarPricesIfNeeded() {
+    if (g.day - g.carPriceDay >= RENT_PERIOD) generateCarPrices();
+}
+
+document.getElementById('p-name').addEventListener('input', updatePreview);
+document.getElementById('p-age').addEventListener('input', updatePreview);
+document.getElementById('p-city').addEventListener('change', updatePreview);
+
+function updatePreview() {
+    const name = document.getElementById('p-name').value || 'ИВАНОВ ИВАН';
+    document.getElementById('preview-name').textContent = name.toUpperCase();
+    document.getElementById('preview-age').textContent = document.getElementById('p-age').value;
+    document.getElementById('preview-city').textContent = document.getElementById('p-city').value;
+}
+
+function startGame() {
+    const name = document.getElementById('p-name').value.trim();
+    if (!name) { alert('Введите имя!'); return; }
+    g.name = name;
+    g.age = parseInt(document.getElementById('p-age').value) || 18;
+    g.city = document.getElementById('p-city').value;
+    g.started = true;
+    generateCarPrices();
+    saveGame();
+    document.getElementById('passport-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    initGame();
+}
+
+function continueGame() {
+    document.getElementById('continue-screen').classList.remove('active');
+    document.getElementById('game-screen').classList.add('active');
+    initGame();
+}
+
+function confirmNewGame() {
+    if (confirm('Вы уверены? Весь текущий прогресс будет безвозвратно удален!')) {
+        localStorage.removeItem('realLifeGame');
+        location.reload();
+    }
+}
+
+function initGame() {
+    document.getElementById('player-name').textContent = g.name;
+    updateUI();
+    renderJobs(); renderProperty(); renderHome(); renderRentAlert();
+    log('Паспорт получен. Добро пожаловать в ' + g.city + '!', 'good');
+    if (!animFrame) animFrame = requestAnimationFrame(gameLoop);
+    if (g.inPrison) showPrisonModal();
+}
+
+function timeLabel() { return ['Утро','День','Вечер','Ночь'][g.timePhase % 4]; }
+
+function getRentAmount() {
+    const h = HOUSING[g.housing];
+    return h.rent > 0 ? h.rent : 0;
+}
+
+function renderRentAlert() {
+    const box = document.getElementById('rent-alert-box');
+    const rent = getRentAmount();
+    if (rent > 0 && !g.rentPaid) {
+        box.innerHTML = `<div class="rent-alert">⚠️ Жильё не оплачено! Идите в <strong>Банк</strong> и заплатите <strong>${rent}₽</strong> (каждые 2 недели)</div>`;
+    } else if (rent > 0 && g.day >= g.rentDueDay - 3) {
+        box.innerHTML = `<div class="rent-alert">📅 Аренда через ${g.rentDueDay - g.day} дн. — <strong>${rent}₽</strong> в банке</div>`;
+    } else box.innerHTML = '';
+}
+
+function updateUI() {
+    document.getElementById('s-money').textContent = g.money + ' ₽';
+    document.getElementById('s-energy').textContent = g.energy + '%';
+    document.getElementById('s-hunger').textContent = g.hunger + '%';
+    document.getElementById('s-health').textContent = g.health + '%';
+    document.getElementById('bar-energy').style.width = g.energy + '%';
+    document.getElementById('bar-hunger').style.width = g.hunger + '%';
+    document.getElementById('bar-health').style.width = g.health + '%';
+    document.getElementById('day-num').textContent = g.day;
+    document.getElementById('time-of-day').textContent = timeLabel();
+    const badge = document.getElementById('day-badge');
+    badge.className = 'day-badge' + (g.inPrison ? ' danger' : !g.rentPaid && getRentAmount() > 0 ? ' warn' : '');
+    document.getElementById('prison-banner').classList.toggle('active', g.inPrison);
+    renderRentAlert();
+    saveGame();
+    if (!g.inPrison) checkDeath();
+}
+
+function log(text, type='') {
+    const el = document.getElementById('game-log');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry ' + type;
+    entry.textContent = `[День ${g.day}] ${text}`;
+    el.insertBefore(entry, el.firstChild);
+    if (el.children.length > 50) el.removeChild(el.lastChild);
+}
+
+function advanceTime(cost=1) {
+    if (g.inPrison) { log('Вы в тюрьме — время не идёт', 'warn'); return; }
+    g.timePhase += cost;
+    g.hunger = Math.min(100, g.hunger + 5 * cost);
+    if (g.hunger > 80) g.health = Math.max(0, g.health - 3 * cost);
+    if (g.timePhase >= 4) {
+        g.timePhase = 0; g.day++;
+        checkRentDue();
+        unlockJobs();
+        bankInterest();
+        processBusinessIncome();
+        updateCarPricesIfNeeded();
+        randomEvent();
+    }
+    updateUI();
+}
+
+function checkRentDue() {
+    if (g.day >= g.rentDueDay && getRentAmount() > 0) {
+        g.rentPaid = false;
+        log('⚠️ Пора оплатить жильё в банке! ' + getRentAmount() + '₽', 'warn');
+        if (g.day >= g.rentDueDay + 5) {
+            g.health = Math.max(0, g.health - 10);
+            g.lawBroken = true;
+            log('За неуплату жилья — штраф и выселение угроза!', 'bad');
+        }
+    }
+}
+
+function unlockJobs() {
+    for (const [id, job] of Object.entries(JOBS)) {
+        if (job.unlockDay && g.day >= job.unlockDay && !g.jobsUnlocked.includes(id)) {
+            g.jobsUnlocked.push(id);
+            log('Новая работа: ' + job.name + '!', 'good');
+        }
+    }
+    renderJobs();
+}
+
+function bankInterest() {
+    if (g.bankDeposit > 0) {
+        const interest = Math.floor(g.bankDeposit * 0.05);
+        g.bankDeposit += interest;
+        log('Банк: +' + interest + '₽ процентов', 'good');
+    }
+}
+
+function processBusinessIncome() {
+    let total = 0;
+    g.businesses.forEach(id => {
+        total += BUSINESS_TYPES[id].income;
+    });
+    if (total > 0) {
+        g.money += total;
+        log(`Бизнес принес доход: +${total}₽`, 'good');
+    }
+}
+
+function randomEvent() {
+    const events = [
+        () => { g.money += 100; log('Нашли 100₽!', 'good'); },
+        () => { g.health = Math.max(0, g.health - 10); log('Простуда. -10❤️', 'bad'); },
+        () => { g.energy = Math.max(0, g.energy - 15); log('Плохой сон. -15⚡', 'warn'); },
+        () => { if (g.fines > 0) { goToPrison('Не оплатили штраф вовремя'); } },
+        () => { if (hasItem('lockpick') && Math.random() < 0.1) { g.fines += 500; log('Подозрение в краже. Штраф 500₽', 'bad'); } }
+    ];
+    if (Math.random() < 0.25) events[Math.floor(Math.random() * events.length)]();
+}
+
+function checkDeath() {
+    if (g.health <= 0) gameOver('Вы не выдержали...');
+}
+
+function gameOver(reason) {
+    setTimeout(() => {
+        alert('💀 ' + reason + '\nИгра окончена.\nЗаработано: ' + g.totalEarned + '₽\nДней: ' + g.day + '\nТюрьма: ' + g.prisonCount + ' раз');
+        localStorage.removeItem('realLifeGame');
+        location.reload();
+    }, 100);
+}
+
+// ===== PRISON =====
+function goToPrison(reason) {
+    g.prisonCount++;
+    g.inPrison = true;
+    g.robberyFailStreak = 0;
+    robberyFails = 0;
+
+    if (g.prisonCount >= 3) {
+        gameOver('Третий раз в тюрьме. Игра провалена.');
+        return;
+    }
+
+    if (g.prisonCount === 1) {
+        g.prisonDaysLeft = 2;
+        log('🔒 Тюрьма: ' + reason + '. УДО через 2 дня.', 'bad');
+    } else if (g.prisonCount === 2) {
+        g.prisonDaysLeft = 5;
+        log('🔒 Снова в тюрьме! Заплатите 2000₽ или сидите 5 дней.', 'bad');
+    }
+    showPrisonModal();
+    updateUI();
+}
+
+function showPrisonModal() {
+    const overlay = document.getElementById('prison-overlay');
+    const text = document.getElementById('prison-text');
+    const btns = document.getElementById('prison-btns');
+    overlay.classList.add('active');
+
+    if (g.prisonCount === 1) {
+        text.textContent = 'Первый раз в тюрьме. Досрочное освобождение (УДО) — подождите или отсидите ' + g.prisonDaysLeft + ' дн.';
+        btns.innerHTML = `<button class="action-btn primary" onclick="prisonWait()">Отсидеть день (-1)</button>
+            <button class="action-btn" onclick="prisonUDO()">УДО — освободиться</button>`;
+    } else if (g.prisonCount === 2) {
+        text.textContent = 'Второй раз! Заплатите 2000₽ за выход или сидите ' + g.prisonDaysLeft + ' дней.';
+        btns.innerHTML = `<button class="action-btn primary" onclick="prisonPay()">Заплатить 2000₽</button>
+            <button class="action-btn" onclick="prisonWait()">Отсидеть день</button>`;
+    }
+}
+
+function prisonUDO() {
+    if (g.prisonCount !== 1) return;
+    g.inPrison = false;
+    g.prisonDaysLeft = 0;
+    document.getElementById('prison-overlay').classList.remove('active');
+    log('🎉 УДО! Досрочно освобождены. Больше не нарушайте!', 'good');
+    updateUI();
+}
+
+function prisonPay() {
+    if (g.money >= 2000) {
+        g.money -= 2000;
+        releaseFromPrison('Заплатили 2000₽ за освобождение');
+    } else log('Нужно 2000₽!', 'bad');
+}
+
+function prisonWait() {
+    g.prisonDaysLeft--;
+    g.day++;
+    if (g.prisonDaysLeft <= 0) releaseFromPrison('Срок отбыт');
+    else {
+        document.getElementById('prison-text').textContent = 'Осталось ' + g.prisonDaysLeft + ' дн.';
+        log('Тюрьма: ещё ' + g.prisonDaysLeft + ' дн.', 'warn');
+    }
+    updateUI();
+}
+
+function releaseFromPrison(msg) {
+    g.inPrison = false;
+    g.prisonDaysLeft = 0;
+    document.getElementById('prison-overlay').classList.remove('active');
+    log('🔓 ' + msg, 'good');
+    updateUI();
+}
+
+// ===== ROBBERY MINI-GAME =====
+function openRobberyMenu() {
+    if (g.inPrison) return;
+    if (!hasItem('lockpick')) { log('Нужна отмычка (1000₽ на чёрном рынке)!', 'bad'); return; }
+    
+    document.getElementById('robbery-overlay').classList.add('active');
+    document.getElementById('rob-contract-select').style.display = 'block';
+    document.getElementById('rob-game-area').style.display = 'none';
+    document.getElementById('rob-title').textContent = '🕵️ Выбор контракта';
+    
+    let html = '';
+    ROBBERY_CONTRACTS.forEach(c => {
+        const canDo = g.energy >= c.energy;
+        html += `<div class="item-card" style="margin-bottom:8px">
+            <div style="text-align:left">
+                <strong>${c.name}</strong><br>
+                <small style="color:#8b949e">${c.desc}</small><br>
+                <span style="color:#3fb950">~${c.pay}₽</span> | <span style="color:#d29922">-${c.energy}⚡</span>
+            </div>
+            <button class="action-btn primary" onclick="startRobbery('${c.id}')" ${canDo?'':'disabled'}>Дело</button>
+        </div>`;
+    });
+    document.getElementById('rob-contract-select').innerHTML = html;
+}
+
+function startRobbery(contractId) {
+    currentContract = ROBBERY_CONTRACTS.find(c => c.id === contractId);
+    if (g.energy < currentContract.energy) { log('Мало энергии для этого дела!', 'warn'); return; }
+
+    document.getElementById('rob-contract-select').style.display = 'none';
+    document.getElementById('rob-game-area').style.display = 'block';
+    
+    robberyStage = 0;
+    updateStageUI();
+    startRobberyStage();
+}
+
+function updateStageUI() {
+    const ui = document.getElementById('rob-stages-ui');
+    ui.style.display = 'flex';
+    ui.innerHTML = currentContract.stages.map((s, i) => 
+        `<div class="stage-dot ${i < robberyStage ? 'done' : (i === robberyStage ? 'active' : '')}"></div>`
+    ).join('');
+}
+
+function startRobberyStage() {
+    const type = currentContract.stages[robberyStage];
+    document.getElementById('rob-title').textContent = `${currentContract.name} (Этап ${robberyStage + 1})`;
+
+    // Reset all mini-game views
+    document.getElementById('mg-type-bar').style.display = 'none';
+    document.getElementById('mg-type-safe').style.display = 'none';
+    document.getElementById('mg-type-hack').style.display = 'none';
+    document.getElementById('mg-type-laser').style.display = 'none';
+
+    robberyFails = g.robberyFailStreak;
+    document.getElementById('mg-fail-count').textContent = robberyFails;
+    
+    if (robberyAnim) cancelAnimationFrame(robberyAnim);
+    
+    if (type === 'bar') {
+        document.getElementById('mg-type-bar').style.display = 'block';
+        document.getElementById('rob-target-info').textContent = 'Останови ползунок в зеленой зоне!';
+        const zoneWidth = currentContract.zoneWidth;
+        document.getElementById('mg-zone').style.left = (10 + Math.random() * (80 - zoneWidth)) + '%';
+        document.getElementById('mg-zone').style.width = zoneWidth + '%';
+        robberyCursor = 0; robberyDir = 1;
+        
+        const anim = () => {
+            robberyCursor += robberyDir * currentContract.speed;
+            if (robberyCursor >= 100) { robberyCursor = 100; robberyDir = -1; }
+            if (robberyCursor <= 0) { robberyCursor = 0; robberyDir = 1; }
+            document.getElementById('mg-cursor').style.left = robberyCursor + '%';
+            robberyAnim = requestAnimationFrame(anim);
+        };
+        anim();
+    } 
+    else if (type === 'safe') {
+        document.getElementById('mg-type-safe').style.display = 'block';
+        document.getElementById('rob-target-info').textContent = 'Останови стрелку на зеленом секторе!';
+        safeAngle = 0;
+        const startRotation = Math.random() * 360;
+        document.getElementById('safe-zone').style.transform = `rotate(${startRotation}deg)`;
+        
+        const anim = () => {
+            safeAngle = (safeAngle + currentContract.speed) % 360;
+            document.getElementById('safe-needle').style.transform = `rotate(${safeAngle}deg)`;
+            robberyAnim = requestAnimationFrame(anim);
+        };
+        anim();
+    }
+    else if (type === 'laser') {
+        document.getElementById('mg-type-laser').style.display = 'block';
+        document.getElementById('rob-target-info').textContent = 'Проскочи мимо лазеров в безопасную зону!';
+        robberyCursor = 0; robberyDir = 1;
+        laserPos = [25, 50, 75];
+        laserSpeed = currentContract.speed * 0.4;
+        
+        const anim = () => {
+            // Двигаем курсор
+            robberyCursor += robberyDir * currentContract.speed;
+            if (robberyCursor >= 100) { robberyCursor = 100; robberyDir = -1; }
+            if (robberyCursor <= 0) { robberyCursor = 0; robberyDir = 1; }
+            document.getElementById('laser-cursor').style.left = robberyCursor + '%';
+            
+            // Двигаем лазеры
+            const container = document.getElementById('lasers-container');
+            let html = '';
+            laserPos = laserPos.map((p, i) => {
+                let newP = p + (laserDirs[i] * laserSpeed);
+                if (newP > 85 || newP < 5) laserDirs[i] *= -1;
+                html += `<div class="mg-laser" style="left:${newP}%; width:8%"></div>`;
+                return newP;
+            });
+            container.innerHTML = html;
+            
+            robberyAnim = requestAnimationFrame(anim);
+        };
+        anim();
+    }
+    else if (type === 'hack') {
+        document.getElementById('mg-type-hack').style.display = 'block';
+        document.getElementById('rob-target-info').textContent = 'Успей взломать код, пока не сработала тревога!';
+        hackNext = 1;
+        document.getElementById('hack-target-seq').textContent = '1 ➔ 2 ➔ 3 ➔ 4 ➔ 5 ➔ 6';
+        const grid = document.getElementById('hacking-grid');
+        const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
+        grid.innerHTML = nums.map(n => `<button class="hack-num" onclick="hackClick(${n}, this)">${n}</button>`).join('');
+    }
+}
+
+function hackClick(n, btn) {
+    if (n === hackNext) {
+        hackNext++;
+        btn.style.background = '#238636';
+        btn.disabled = true;
+        if (hackNext > 6) robberyNextStep();
+    } else {
+        btn.style.background = '#da3633';
+        setTimeout(() => btn.style.background = '#161b22', 200);
+        robberyFail();
+    }
+}
+
+function safeClick() {
+    const zoneTransform = document.getElementById('safe-zone').style.transform;
+    const zoneStart = parseFloat(zoneTransform.replace('rotate(', '')) % 360;
+    // Зона в CSS clip-path примерно 90 градусов. Сделаем допуск 80 градусов.
+    const diff = (safeAngle - zoneStart + 360) % 360;
+    if (diff >= 0 && diff <= 85) robberySuccess();
+    else robberyFail();
+}
+
+function robberyClick() {
+    if (!currentContract) return;
+    const zone = document.getElementById('mg-zone');
+    const zLeft = parseFloat(zone.style.left);
+    const zWidth = parseFloat(zone.style.width);
+    
+    // БАГ-ФИКС: Расширяем хитбокс в зависимости от скорости ползунка
+    const buffer = currentContract.speed * 0.8; 
+    const hit = robberyCursor >= (zLeft - buffer) && robberyCursor <= (zLeft + zWidth + buffer);
+
+    if (hit) robberySuccess();
+    else robberyFail();
+}
+
+function robberySuccess() {
+        closeRobbery();
+        const variance = 0.9 + Math.random() * 0.3;
+        const pay = Math.floor(currentContract.pay * variance);
+        g.money += pay; g.totalEarned += pay;
+        g.energy -= currentContract.energy; g.hunger = Math.min(100, g.hunger + 10);
+        g.robberyFailStreak = 0;
+        log('🥷 Ограбление успешно: +' + pay + '₽', 'good');
+        if (Math.random() < 0.25) {
+            g.fines += 300;
+            log('Камера засекла! Штраф 300₽ — идите в полицию', 'bad');
+        }
+        advanceTime(1); updateUI();
+        movePlayerTo(PLACES.work.x, PLACES.work.y);
+}
+
+function robberyFail() {
+    robberyFails++;
+    g.robberyFailStreak = robberyFails;
+    document.getElementById('mg-fail-count').textContent = robberyFails;
+    if (robberyFails >= 3) {
+        closeRobbery();
+        goToPrison('Поймали при ограблении (3 провала)');
+    } else {
+        log('Провал! (' + robberyFails + '/3)', 'bad');
+        // Если это игра с баром, перекидываем зону для честности
+        if (currentContract.stages[robberyStage] === 'bar') {
+            const zone = document.getElementById('mg-zone');
+            zone.style.left = (10 + Math.random() * (85 - parseFloat(zone.style.width))) + '%';
+        }
+    }
+}
+
+function closeRobbery() {
+    document.getElementById('rob-stages-ui').style.display = 'none';
+    document.getElementById('robbery-overlay').classList.remove('active');
+    if (robberyAnim) { cancelAnimationFrame(robberyAnim); robberyAnim = null; }
+}
+
+// ===== DRIVING SCHOOL =====
+function startDrivingSchool() {
+    if (g.hasLicense) { log('Права уже есть!', ''); return; }
+    if (g.money < 3000) { log('Автошкола стоит 3000₽', 'bad'); return; }
+    g.money -= 3000;
+    drivingTest = { q:0, score:0, active:true };
+    showDrivingQuestion();
+    document.getElementById('driving-overlay').classList.add('active');
+    log('Автошкола: экзамен начался (-3000₽)', '');
+    updateUI();
+}
+
+function showDrivingQuestion() {
+    const q = DRIVING_QUESTIONS[drivingTest.q];
+    document.getElementById('driving-q-text').textContent = q.q;
+    document.getElementById('driving-q-num').textContent = drivingTest.q + 1;
+    document.getElementById('driving-score').textContent = drivingTest.score;
+    const opts = document.getElementById('driving-options');
+    opts.innerHTML = q.opts.map((o, i) =>
+        `<button class="test-opt" onclick="answerDriving(${i})">${o}</button>`
+    ).join('');
+}
+
+function answerDriving(i) {
+    if (DRIVING_QUESTIONS[drivingTest.q].ans === i) drivingTest.score++;
+    drivingTest.q++;
+    if (drivingTest.q >= 5) {
+        document.getElementById('driving-overlay').classList.remove('active');
+        if (drivingTest.score >= 4) {
+            g.hasLicense = true;
+            log('🚗 Права получены! (' + drivingTest.score + '/5)', 'good');
+        } else {
+            log('Экзамен провален (' + drivingTest.score + '/5). Платите снова.', 'bad');
+        }
+        advanceTime(2); renderJobs(); updateUI();
+    } else showDrivingQuestion();
+}
+
+// ===== WORK MINI-GAMES =====
+
+function startSurgery() {
+    surgeryGame = { step: 1, correct: 0 };
+    const organs = [{i:'🫀', n:'Сердце'}, {i:'🫁', n:'Легкие'}, {i:'🧠', n:'Мозг'}];
+    const boxes = ['Кардиология', 'Пульмонология', 'Нейрохирургия'];
+    
+    document.getElementById('surgery-overlay').classList.add('active');
+    document.getElementById('surgery-step').textContent = "Шаг 1: Разложите органы по боксам";
+    document.getElementById('surgery-organs').innerHTML = organs.map(o => `<span>${o.i}</span>`).join('');
+    document.getElementById('surgery-slots').style.display = 'grid';
+    document.getElementById('stitch-game').style.display = 'none';
+    
+    document.getElementById('surgery-slots').innerHTML = boxes.map((b, idx) => 
+        `<div class="organ-slot" onclick="matchOrgan(${idx})">${b}</div>`).join('');
+}
+
+function matchOrgan(idx) {
+    const organsDiv = document.getElementById('surgery-organs');
+    if (organsDiv.children.length > 0) {
+        organsDiv.removeChild(organsDiv.children[0]);
+        surgeryGame.correct++;
+        if (surgeryGame.correct >= 3) {
+            surgeryGame.step = 2;
+            document.getElementById('surgery-step').textContent = "Шаг 2: Зашивание раны";
+            document.getElementById('surgery-slots').style.display = 'none';
+            document.getElementById('stitch-game').style.display = 'block';
+            startStitchAnim();
+        } else {
+            log('Орган на месте...', 'good');
+        }
+    }
+}
+
+function startStitchAnim() {
+    let cursor = 0, dir = 1;
+    function anim() {
+        cursor += dir * 2;
+        if (cursor >= 100 || cursor <= 0) dir *= -1;
+        document.getElementById('st-cursor').style.left = cursor + '%';
+        stitchAnim = requestAnimationFrame(anim);
+    }
+    anim();
+}
+
+function stitchClick() {
+    const cursor = parseFloat(document.getElementById('st-cursor').style.left);
+    if (cursor > 40 && cursor < 60) {
+        cancelAnimationFrame(stitchAnim);
+        document.getElementById('surgery-overlay').classList.remove('active');
+        completeWork('surgeon');
+    } else {
+        log('Промах! Попробуйте еще раз', 'bad');
+    }
+}
+
+function startFineGame() {
+    const scenarios = [
+        { s: "Превышение на 60 км/ч в городе", p: 5000 },
+        { s: "Парковка на газоне", p: 2500 },
+        { s: "Езда без фар ночью", p: 1000 }
+    ];
+    const sc = scenarios[Math.floor(Math.random() * scenarios.length)];
+    fineGame.correctPrice = sc.p;
+    
+    document.getElementById('fine-overlay').classList.add('active');
+    document.getElementById('fine-scenario').textContent = "Ситуация: " + sc.s;
+    const prices = [1000, 2500, 5000].sort(() => Math.random() - 0.5);
+    document.getElementById('fine-options').innerHTML = prices.map(p => 
+        `<button class="action-btn" onclick="checkFine(${p})">Выписать штраф ${p}₽</button>`).join('');
+}
+
+function checkFine(p) {
+    document.getElementById('fine-overlay').classList.remove('active');
+    if (p === fineGame.correctPrice) {
+        log('Штраф выписан верно!', 'good');
+        completeWork('policeman');
+    } else {
+        log('Ошибка в протоколе! Выговор от начальства.', 'bad');
+        advanceTime(1);
+    }
+}
+
+function startChase() {
+    chaseGame.count = 0;
+    document.getElementById('chase-overlay').classList.add('active');
+    moveCriminal();
+}
+
+function moveCriminal() {
+    const area = document.getElementById('chase-area');
+    area.innerHTML = '';
+    const crim = document.createElement('div');
+    crim.className = 'criminal-target';
+    crim.textContent = '🏃';
+    crim.style.left = Math.random() * 80 + '%';
+    crim.style.top = Math.random() * 70 + '%';
+    crim.onclick = () => {
+        chaseGame.count++;
+        document.getElementById('chase-count').textContent = `Поймано: ${chaseGame.count}/5`;
+        if (chaseGame.count >= 5) {
+            document.getElementById('chase-overlay').classList.remove('active');
+            log('Преступник пойман! Город в безопасности.', 'good');
+            completeWork('police_captain');
+        } else moveCriminal();
+    };
+    area.appendChild(crim);
+}
+
+function startElections() {
+    electionGame = { q: 0, rating: 50 };
+    document.getElementById('election-overlay').classList.add('active');
+    showElectionQ();
+}
+
+function showElectionQ() {
+    const qs = [
+        { q: "Что сделаем с налогами?", opts: [{t:"Понизим для бедных", r:15}, {t:"Повысим для бизнеса", r:-10}] },
+        { q: "Как решить проблему пробок?", opts: [{t:"Развивать метро", r:20}, {t:"Платный въезд в центр", r:-5}] },
+        { q: "Ваш план развития медицины?", opts: [{t:"Новое оборудование", r:10}, {t:"Бесплатные бахилы", r:0}] }
+    ];
+    const q = qs[electionGame.q];
+    document.getElementById('election-q').textContent = q.q;
+    document.getElementById('election-options').innerHTML = q.opts.map(o => 
+        `<button class="action-btn" onclick="answerElection(${o.r})">${o.t}</button>`).join('');
+}
+
+function answerElection(r) {
+    electionGame.rating += r;
+    electionGame.q++;
+    document.getElementById('election-rating').textContent = electionGame.rating;
+    if (electionGame.q >= 3) {
+        document.getElementById('election-overlay').classList.remove('active');
+        if (electionGame.rating >= 70) {
+            g.isMayor = true;
+            log('🎉 Вы победили на выборах! Теперь вы Мэр.', 'good');
+            completeWork('mayor');
+        } else {
+            log('Вы проиграли выборы. Попробуйте в следующий раз.', 'bad');
+            advanceTime(2);
+        }
+    } else showElectionQ();
+}
+
+function completeWork(jobId) {
+    const job = JOBS[jobId];
+    let energyCost = job.energy;
+    g.energy -= energyCost;
+    g.hunger = Math.min(100, g.hunger + job.hunger);
+    g.money += job.pay; g.totalEarned += job.pay;
+    g.currentJob = jobId;
+    g.jobStats[jobId] = (g.jobStats[jobId] || 0) + 1;
+    log(job.icon + ' ' + job.name + ': +' + job.pay + '₽', 'good');
+    advanceTime(1); updateUI();
+}
+
+function openBank() {
+    document.getElementById('bank-money').textContent = g.money;
+    document.getElementById('bank-deposit').textContent = g.bankDeposit;
+    const rent = getRentAmount();
+    const btn = document.getElementById('bank-rent-btn');
+    if (rent > 0) {
+        btn.textContent = g.rentPaid ? 'Жильё оплачено до дня ' + g.rentDueDay : 'Оплатить жильё: ' + rent + '₽';
+        btn.disabled = g.rentPaid;
+    } else { btn.textContent = 'Жильё бесплатное'; btn.disabled = true; }
+    document.getElementById('bank-overlay').classList.add('active');
+}
+
+function closeBank() { document.getElementById('bank-overlay').classList.remove('active'); }
+
+function bankAction(type) {
+    if (type === 'deposit') {
+        const amount = prompt('Сумма вклада (у вас ' + g.money + '₽):', '500');
+        if (amount && parseInt(amount) > 0 && g.money >= parseInt(amount)) {
+            g.money -= parseInt(amount); g.bankDeposit += parseInt(amount);
+            log('Вклад: ' + amount + '₽', 'good'); advanceTime(1);
+        }
+    } else if (type === 'withdraw') {
+        if (g.bankDeposit > 0) {
+            g.money += g.bankDeposit;
+            log('Снято: ' + g.bankDeposit + '₽', 'good');
+            g.bankDeposit = 0;
+        }
+    } else if (type === 'rent') {
+        const rent = getRentAmount();
+        if (g.money >= rent) {
+            g.money -= rent;
+            g.rentPaid = true;
+            g.rentDueDay = g.day + RENT_PERIOD;
+            log('Жильё оплачено: -' + rent + '₽ до дня ' + g.rentDueDay, 'good');
+            advanceTime(1);
+        } else log('Не хватает ' + rent + '₽', 'bad');
+    }
+    openBank(); updateUI(); renderHome();
+}
+
+// ===== CAR SHOP =====
+function openCarshop() {
+    updateCarPricesIfNeeded();
+    const daysLeft = RENT_PERIOD - (g.day - g.carPriceDay);
+    document.getElementById('carshop-info').textContent =
+        'Цены обновятся через ' + daysLeft + ' дн. ' + (g.car ? 'Ваш авто: ' + g.car : 'Нет машины — таксист не работает!');
+    let html = '';
+    CAR_MODELS.forEach(c => {
+        const price = g.carPrices[c.id];
+        const owned = g.car === c.name;
+        html += `<div class="item-card ${owned ? 'owned' : ''}">
+            <div><strong>${c.icon} ${c.name}</strong><div style="font-size:0.8rem;color:#8b949e">${price}₽</div></div>
+            ${owned ? '<span class="badge owned">Ваш</span>' :
+              `<button class="action-btn primary" onclick="buyCar('${c.id}')">${price}₽</button>`}
+        </div>`;
+    });
+    document.getElementById('carshop-list').innerHTML = html;
+    document.getElementById('carshop-overlay').classList.add('active');
+}
+
+function closeCarshop() { document.getElementById('carshop-overlay').classList.remove('active'); }
+
+function buyCar(id) {
+    const model = CAR_MODELS.find(c => c.id === id);
+    const price = g.carPrices[id];
+    if (g.money < price) { log('Не хватает на ' + model.name, 'bad'); return; }
+    g.money -= price; g.car = model.name;
+    log('Куплен ' + model.icon + ' ' + model.name + ' за ' + price + '₽', 'good');
+    advanceTime(1); updateUI(); renderJobs(); openCarshop();
+}
+
+// ===== POLICE =====
+function openPolice() {
+    const text = document.getElementById('police-text');
+    const btns = document.getElementById('police-btns');
+    if (g.fines > 0) {
+        text.textContent = 'У вас неоплаченные штрафы: ' + g.fines + '₽. Не заплатите — тюрьма!';
+        btns.innerHTML = `<button class="action-btn primary" onclick="payFine()">Оплатить ${g.fines}₽</button>
+            <button class="action-btn danger" onclick="closePolice()">Уйти (риск тюрьмы)</button>`;
+    } else {
+        text.textContent = 'Вы не нарушали закон. Соблюдайте правила!';
+        btns.innerHTML = `<button class="action-btn" onclick="closePolice()">Закрыть</button>`;
+    }
+    document.getElementById('police-overlay').classList.add('active');
+}
+
+function closePolice() {
+    document.getElementById('police-overlay').classList.remove('active');
+    if (g.fines > 0 && Math.random() < 0.4) goToPrison('Не оплатили штраф');
+}
+
+function payFine() {
+    if (g.money >= g.fines) {
+        let amount = g.fines;
+        const job = JOBS[g.currentJob];
+        if (job && (job.category === 'police' || job.category === 'government')) {
+            amount = Math.floor(amount * 0.5);
+            log('Как сотруднику госструктур, вам скидка 50% на штраф!', 'good');
+        }
+        g.money -= amount;
+        log('Штраф оплачен: -' + amount + '₽', 'good');
+        g.fines = 0; g.lawBroken = false;
+        closePolice(); updateUI();
+    } else log('Не хватает денег на штраф!', 'bad');
+}
+
+// ===== PANELS =====
+function openPanel(name) {
+    if (g.inPrison) { showPrisonModal(); return; }
+    currentPanel = name;
+    const titles = { gps:'📍 Карта города', work:'💼 Работа', business:'📈 Бизнес', property:'📦 Имущество', home:'🏠 Дом' };
+    document.getElementById('panel-title').textContent = titles[name];
+    document.querySelectorAll('.panel-content').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (name === 'work') renderJobs();
+    if (name === 'property') renderProperty();
+    if (name === 'business') renderBusiness();
+    if (name === 'home') renderHome();
+}
+
+function hasItem(id) { return g.items.includes(id); }
+
+function visitPlace(place) {
+    if (g.inPrison) { showPrisonModal(); return; }
+
+    if (place === 'bank') { movePlayerTo(PLACES.bank.x, PLACES.bank.y); setTimeout(openBank, 400); return; }
+    if (place === 'police') { movePlayerTo(PLACES.police.x, PLACES.police.y); setTimeout(openPolice, 400); return; }
+    if (place === 'carshop') { movePlayerTo(PLACES.carshop.x, PLACES.carshop.y); setTimeout(openCarshop, 400); return; }
+    if (place === 'drivingschool') { movePlayerTo(PLACES.drivingschool.x, PLACES.drivingschool.y); setTimeout(startDrivingSchool, 400); return; }
+    if (place === 'jobcenter') { openPanel('work'); log('Центр занятости', ''); return; }
+    if (place === 'govoffice') { openPanel('work'); log('Госучреждение — госработы внизу списка', 'good'); return; }
+
+    if (place === 'university') {
+        movePlayerTo(PLACES.university.x, PLACES.university.y);
+        setTimeout(() => {
+            if (g.hasDegree) { log('Диплом уже есть!', ''); return; }
+            if (g.money < 1500) { log('Занятие стоит 1500₽', 'bad'); return; }
+            g.money -= 1500; g.universityLessons++;
+            log('Университет: занятие ' + g.universityLessons + '/4', 'good');
+            if (g.universityLessons >= 4) {
+                g.hasDegree = true;
+                log('🎓 Диплом получен! Госработы открыты!', 'good');
+            }
+            advanceTime(2); updateUI(); renderJobs();
+        }, 400);
+        return;
+    }
+
+    if (place === 'blackmarket') {
+        if (hasItem('lockpick')) { log('Отмычка уже есть', ''); return; }
+        if (g.money < 1000) { log('Отмычка стоит 1000₽', 'bad'); return; }
+        g.money -= 1000; g.items.push('lockpick');
+        log('Куплена отмычка на чёрном рынке', 'warn');
+        advanceTime(1); updateUI(); renderProperty(); renderJobs();
+        return;
+    }
+
+    const costs = { shop:80, cafe:200, hospital:350, park:0 };
+    if (costs[place] > 0 && g.money < costs[place]) { log('Не хватает денег!', 'bad'); return; }
+    const p = PLACES[place];
+    if (p) movePlayerTo(p.x, p.y);
+
+    setTimeout(() => {
+        if (place === 'shop') {
+            g.money -= 80; g.energy = Math.min(100, g.energy + 30); g.hunger = Math.max(0, g.hunger - 25);
+            log('Ларёк: +30⚡', 'good');
+        } else if (place === 'cafe') {
+            g.money -= 200; g.energy = Math.min(100, g.energy + 50); g.hunger = Math.max(0, g.hunger - 40);
+            log('Кафе: +50⚡', 'good');
+        } else if (place === 'hospital') {
+            const job = JOBS[g.currentJob];
+            if (job && job.category === 'medical') {
+                log('Бесплатное лечение для сотрудников больницы!', 'good');
+            } else {
+                g.money -= 350;
+            }
+            g.health = 100; log('Больница: здоровье 100%', 'good');
+        } else if (place === 'park') {
+            g.energy = Math.min(100, g.energy + 15); g.health = Math.min(100, g.health + 5);
+            log('Парк: +15⚡', 'good');
+        }
+        advanceTime(1); updateUI();
+    }, 500);
+}
+
+function canWork(jobId) {
+    const job = JOBS[jobId];
+    if (!g.jobsUnlocked.includes(jobId)) return false;
+    if (job.requires && !hasItem(job.requires)) return false;
+    if (job.requiresLicense && !g.hasLicense) return false;
+    if (job.requiresCar && !g.car) return false;
+    if (job.requiresDegree && !g.hasDegree) return false;
+    if (job.requiresExp) {
+        const count = g.jobStats[job.requiresExp.job] || 0;
+        if (count < job.requiresExp.count) return false;
+    }
+    return true;
+}
+
+function getJobBlockReason(jobId) {
+    const job = JOBS[jobId];
+    if (!g.jobsUnlocked.includes(jobId)) return 'с дня ' + job.unlockDay;
+    if (job.requires && !hasItem(job.requires)) return 'нужна ' + ITEMS[job.requires].name;
+    if (job.requiresLicense && !g.hasLicense) return 'нужны права (автошкола)';
+    if (job.requiresCar && !g.car) return 'нужна машина (автосалон)';
+    if (job.requiresDegree && !g.hasDegree) return 'нужен диплом (универ)';
+    if (job.requiresExp) {
+        const count = g.jobStats[job.requiresExp.job] || 0;
+        return `нужен опыт: ${JOBS[job.requiresExp.job].name} (${count}/${job.requiresExp.count})`;
+    }
+    return '';
+}
+
+function doWork(jobId) {
+    if (g.inPrison) return;
+    const job = JOBS[jobId];
+    if (!canWork(jobId)) { log('Недоступно: ' + getJobBlockReason(jobId), 'bad'); return; }
+
+    let energyCost = job.energy;
+    if (jobId === 'courier' && hasItem('bike')) energyCost -= 10;
+    if (g.energy < energyCost) { log('Мало энергии!', 'warn'); return; }
+    if (g.hunger > 90) { log('Сначала поешьте!', 'warn'); return; }
+
+    // Специальные условия и мини-игры
+    if (jobId === 'taxi' && !g.hasLicense) { goToPrison('Езда без прав'); return; }
+    
+    // Запуск мини-игр для профессий
+    if (jobId === 'surgeon' && (g.jobStats[jobId] || 0) % 2 === 0) { startSurgery(); return; }
+    if (jobId === 'policeman' && (g.jobStats[jobId] || 0) % 3 === 0) { startFineGame(); return; }
+    if (jobId === 'police_captain') { startChase(); return; }
+    if (jobId === 'mayor' && !g.isMayor) { startElections(); return; }
+
+    completeWork(jobId);
+    movePlayerTo(PLACES.work.x, PLACES.work.y);
+}
+
+function doCourierOrder() {
+    if (g.inPrison) return;
+    let energyCost = JOBS.courier.energy - (hasItem('bike') ? 10 : 0);
+    if (g.energy < energyCost) { log('Мало энергии!', 'warn'); return; }
+    g.energy -= energyCost; g.hunger = Math.min(100, g.hunger + 10);
+    g.money += JOBS.courier.pay; g.totalEarned += JOBS.courier.pay; g.ordersDone++;
+    log('📦 Заказ доставлен: +' + JOBS.courier.pay + '₽', 'good');
+    advanceTime(1); updateUI();
+}
+
+function renderJobs() {
+    const el = document.getElementById('jobs-list');
+    let html = '';
+    const groups = [
+        { label:'Частные работы', type:'private' },
+        { label:'Государственные', type:'gov' },
+        { label:'Криминал', type:'crime' }
+    ];
+
+    groups.forEach(gr => {
+        const jobs = Object.entries(JOBS).filter(([,j]) => j.type === gr.type);
+        if (!jobs.length) return;
+        html += `<div class="section-label">${gr.label}</div>`;
+
+        jobs.forEach(([id, job]) => {
+            const locked = !g.jobsUnlocked.includes(id);
+            const available = canWork(id);
+            const reason = getJobBlockReason(id);
+
+            html += `<div class="item-card ${job.type==='crime'?'illegal':''}">
+                <div><strong>${job.icon} ${job.name}</strong>
+                <div style="font-size:0.8rem;color:#8b949e">${job.desc}</div>
+                <div style="font-size:0.75rem;margin-top:4px">💰${job.pay}₽ · ⚡-${job.energy}${locked?' · 🔒'+reason:''}</div></div></div>`;
+
+            if (!locked) {
+                if (job.minigame) {
+                    html += `<button class="action-btn danger" style="width:100%;margin-bottom:8px" onclick="openRobberyMenu()" ${available?'':'disabled'}>
+                        🔓 Ограбление (+400-800₽, мини-игра)${!available?' — '+reason:''}</button>`;
+                } else if (job.orders) {
+                    html += `<button class="action-btn primary" style="width:100%;margin-bottom:8px" onclick="doCourierOrder()">📦 Взять заказ (+${job.pay}₽)</button>`;
+                } else {
+                    html += `<button class="action-btn primary" style="width:100%;margin-bottom:8px" onclick="doWork('${id}')" ${available?'':'disabled'}>
+                        Работать (+${job.pay}₽)${!available?' — '+reason:''}</button>`;
+                }
+            }
+        });
+    });
+    el.innerHTML = html;
+}
+
+function renderBusiness() {
+    const el = document.getElementById('business-list');
+    let html = '<div style="font-size:0.85rem;color:#8b949e;margin-bottom:10px">Ваши предприятия приносят доход каждое утро</div>';
+    
+    for (const [id, biz] of Object.entries(BUSINESS_TYPES)) {
+        const owned = g.businesses.includes(id);
+        html += `<div class="item-card ${owned?'owned':''}">
+            <div><strong>${biz.icon} ${biz.name}</strong>
+            <div style="font-size:0.8rem;color:#8b949e">${biz.desc}</div>
+            <div style="font-size:0.75rem;color:#3fb950;margin-top:4px">Доход: +${biz.income}₽/день</div></div>
+            ${owned ? '<span class="badge owned">Куплено</span>' :
+              `<button class="action-btn primary" onclick="buyBusiness('${id}')">${biz.cost}₽</button>`}
+        </div>`;
+    }
+    el.innerHTML = html;
+}
+
+function buyBusiness(id) {
+    const biz = BUSINESS_TYPES[id];
+    if (g.businesses.includes(id)) return;
+    if (g.money < biz.cost) {
+        log(`Не хватает денег на ${biz.name}! Нужно ${biz.cost}₽`, 'bad');
+        return;
+    }
+    g.money -= biz.cost;
+    g.businesses.push(id);
+    log(`Поздравляем! Вы купили ${biz.name}. Теперь вы получаете +${biz.income}₽ каждое утро.`, 'good');
+    updateUI(); renderBusiness();
+}
+
+function renderProperty() {
+    const el = document.getElementById('property-list');
+    let html = '<div style="font-size:0.85rem;color:#8b949e;margin-bottom:10px">Вещи и документы</div>';
+    html += `<div class="item-card"><div>🪪 Права</div><span class="badge ${g.hasLicense?'owned':''}">${g.hasLicense?'Есть':'Нет — автошкола'}</span></div>`;
+    html += `<div class="item-card"><div>🎓 Диплом</div><span class="badge ${g.hasDegree?'owned':''}">${g.hasDegree?'Есть':g.universityLessons+'/4 занятий'}</span></div>`;
+    if (g.car) html += `<div class="item-card owned"><div>🚗 ${g.car}</div><span class="badge owned">Ваш</span></div>`;
+
+    for (const [id, item] of Object.entries(ITEMS)) {
+        const owned = hasItem(id);
+        html += `<div class="item-card ${owned?'owned':''} ${item.illegal?'illegal':''}">
+            <div><strong>${item.icon} ${item.name}</strong><div style="font-size:0.8rem;color:#8b949e">${item.desc}</div></div>
+            ${owned ? '<span class="badge owned">Есть</span>' :
+              item.illegal ? '<span class="badge warn">Чёрный рынок</span>' :
+              `<button class="action-btn primary" onclick="buyItem('${id}')">${item.price}₽</button>`}
+        </div>`;
+    }
+    if (g.bankDeposit > 0) {
+        html += `<div class="item-card"><div>🏦 Вклад</div><strong>${g.bankDeposit}₽</strong></div>`;
+    }
+    if (g.fines > 0) {
+        html += `<div class="item-card illegal"><div>🚔 Штрафы</div><strong style="color:#f85149">${g.fines}₽</strong></div>`;
+    }
+    el.innerHTML = html;
+}
+
+function buyItem(id) {
+    const item = ITEMS[id];
+    if (hasItem(id) || item.illegal) return;
+    if (g.money < item.price) { log('Не хватает на ' + item.name, 'bad'); return; }
+    g.money -= item.price; g.items.push(id);
+    log('Куплено: ' + item.icon + ' ' + item.name, 'good');
+    advanceTime(1); updateUI(); renderProperty(); renderJobs();
+}
+
+function renderHome() {
+    const h = HOUSING[g.housing];
+    const el = document.getElementById('home-info');
+    const rent = h.rent;
+
+    let html = `<div class="item-card"><div><strong>${h.icon} ${h.name}</strong>
+        <div style="font-size:0.8rem;color:#8b949e">${h.desc}</div></div>
+        <div>${rent > 0 ? rent + '₽ / 2 нед.' : 'Бесплатно'}</div></div>`;
+
+    if (rent > 0) {
+        html += `<div style="font-size:0.85rem;margin:8px 0;color:${g.rentPaid?'#3fb950':'#f85149'}">
+            ${g.rentPaid ? '✅ Оплачено до дня ' + g.rentDueDay : '❌ Не оплачено! Идите в банк'}</div>`;
+    }
+
+    html += `<button class="action-btn primary" style="width:100%;margin:8px 0" onclick="sleep()">😴 Спать (+${h.sleepEnergy}⚡)</button>`;
+    html += '<div class="section-label">Сменить жильё</div>';
+
+    for (const [id, house] of Object.entries(HOUSING)) {
+        if (id === g.housing) continue;
+        html += `<div class="item-card"><div><strong>${house.icon} ${house.name}</strong>
+            <div style="font-size:0.75rem;color:#8b949e">${house.rent > 0 ? house.rent + '₽ / 2 нед. в банке' : 'Бесплатно'}</div></div>
+            <button class="action-btn primary" onclick="moveHome('${id}')">Переехать</button></div>`;
+    }
+    el.innerHTML = html;
+}
+
+function sleep() {
+    if (g.inPrison) { showPrisonModal(); return; }
+    const h = HOUSING[g.housing];
+    if (!g.rentPaid && h.rent > 0) log('Жильё не оплачено — спите плохо', 'warn');
+    g.energy = Math.min(100, g.energy + h.sleepEnergy);
+    g.health = Math.max(0, Math.min(100, g.health + h.sleepHealth));
+    g.hunger = Math.min(100, g.hunger + 10);
+    g.timePhase = 0; g.day++;
+    checkRentDue(); unlockJobs(); bankInterest(); updateCarPricesIfNeeded(); randomEvent();
+    log('Новый день в «' + h.name + '»', 'good');
+    updateUI(); movePlayerTo(PLACES.home.x, PLACES.home.y);
+}
+
+function moveHome(id) {
+    g.housing = id;
+    if (HOUSING[id].rent > 0) g.rentPaid = false;
+    log('Переехали: «' + HOUSING[id].name + '». Оплатите в банке!', 'good');
+    advanceTime(1); renderHome(); movePlayerTo(PLACES.home.x, PLACES.home.y);
+}
+
+// 2D map
+const canvas = document.getElementById('game-canvas');
+const ctx = canvas.getContext('2d');
+
+function drawMap() {
+    const w = canvas.width, h = canvas.height;
+    const phase = g ? g.timePhase : 0;
+    const skies = [['#1a3a5c','#2d5a87'],['#4a90c2','#87ceeb'],['#e67e22','#f39c12'],['#1a1a2e','#16213e']];
+    const sky = ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0, skies[phase][0]); sky.addColorStop(1, skies[phase][1]);
+    ctx.fillStyle = sky; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle = '#2d3436'; ctx.fillRect(0,h-60,w,60);
+    ctx.fillStyle = '#636e72';
+    for (let i=0;i<w;i+=40) ctx.fillRect(i,h-60,20,4);
+
+    [{x:20,w:50,h:80},{x:80,w:45,h:65},{x:140,w:60,h:90},{x:220,w:50,h:70},
+     {x:290,w:70,h:100},{x:380,w:55,h:75},{x:450,w:65,h:95},{x:530,w:50,h:80},{x:600,w:60,h:85}]
+    .forEach((b,bi) => {
+        ctx.fillStyle = bi%2 ? '#747d8c' : '#57606f';
+        ctx.fillRect(b.x,h-60-b.h,b.w,b.h);
+        ctx.fillStyle = phase>=3?'#f9ca24':'#dff9fb';
+        for (let wy=h-60-b.h+10;wy<h-70;wy+=18)
+            for (let wx=b.x+8;wx<b.x+b.w-8;wx+=14)
+                if ((bi+wx+wy)%3) ctx.fillRect(wx,wy,8,10);
+    });
+
+    Object.values(PLACES).forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x,p.y,7,0,Math.PI*2);
+        ctx.fillStyle = p.color; ctx.fill();
+        ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+        ctx.fillStyle='#fff'; ctx.font='9px Segoe UI'; ctx.textAlign='center';
+        ctx.fillText(p.label,p.x,p.y-12);
+    });
+
+    ctx.beginPath(); ctx.arc(playerPos.x,playerPos.y,10,0,Math.PI*2);
+    ctx.fillStyle = g && g.inPrison ? '#f85149' : '#58a6ff'; ctx.fill();
+    ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke();
+    ctx.font='14px Segoe UI'; ctx.textAlign='center';
+    ctx.fillText(g&&g.inPrison?'🔒':'🧑',playerPos.x,playerPos.y+5);
+}
+
+function movePlayerTo(x,y) {
+    const steps=20, sx=playerPos.x, sy=playerPos.y; let step=0;
+    const iv=setInterval(()=>{
+        step++;
+        playerPos.x=sx+(x-sx)*(step/steps);
+        playerPos.y=sy+(y-sy)*(step/steps);
+        if(step>=steps) clearInterval(iv);
+    },30);
+}
+
+function gameLoop() { drawMap(); animFrame=requestAnimationFrame(gameLoop); }
+
+loadGame(); updatePreview();
+if (g.started) {
+    document.getElementById('passport-screen').classList.remove('active');
+    document.getElementById('continue-screen').classList.add('active');
+    document.getElementById('save-info').textContent = `${g.name}, День ${g.day} (${timeLabel()})`;
+}
+</script>
+</body>
+</html>
